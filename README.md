@@ -29,6 +29,8 @@ The first e2e run needs browsers: `npx playwright install chromium`.
 
 CI is `.github/workflows/ci.yml`: unit tests, a production build, then Playwright with `npx playwright install --with-deps`. A push to `main` deploys that build to GitHub Pages at [https://paveltspavlov.github.io/specdojo/](https://paveltspavlov.github.io/specdojo/). The production `base` is `/specdojo/`; `npm run dev` still serves `/`.
 
+Pages has to be switched on once: repository **Settings → Pages → Build and deployment → Source: GitHub Actions**. The workflow cannot change that setting. After it is on, re-run the failed `deploy` job.
+
 ## Tracks
 
 | Track | What it trains |
