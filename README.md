@@ -1,5 +1,7 @@
 # SpecDojo
 
+Live: [https://paveltspavlov.github.io/specdojo/](https://paveltspavlov.github.io/specdojo/)
+
 A bilingual dojo for a senior QA engineer who already ships tests and wants sharper TypeScript, Vitest, Playwright, and web-testing judgment.
 
 Lessons stay short. Each challenge is checked in the browser: quizzes, ordering, locators against a live DOM frame, and TypeScript you write in Monaco. Hidden checks run in a web worker. Progress, streaks, ranks, and badges stay in `localStorage`. There is no account and no paid service.
@@ -25,7 +27,7 @@ npm run build      # typecheck + static build
 
 The first e2e run needs browsers: `npx playwright install chromium`.
 
-CI is `.github/workflows/ci.yml`: unit tests, production build, then Playwright with `npx playwright install --with-deps`.
+CI is `.github/workflows/ci.yml`: unit tests, a production build, then Playwright with `npx playwright install --with-deps`. A push to `main` deploys that build to GitHub Pages at [https://paveltspavlov.github.io/specdojo/](https://paveltspavlov.github.io/specdojo/). The production `base` is `/specdojo/`; `npm run dev` still serves `/`.
 
 ## Tracks
 
