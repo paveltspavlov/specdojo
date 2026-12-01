@@ -50,7 +50,7 @@ The extra TypeScript and Playwright rooms live in `src/content/campaignExtra.ts`
 - **quiz** — every question must match `correctIndex`.
 - **order** — the ids must match `correctOrder`.
 - **locator** — your `page.getByRole(...)` string is parsed and run against the fixture DOM. It must hit the same elements as the hidden target, and it must use an allowed strategy.
-- **code** — On a wide screen Monaco typechecks when `requireTypecheck` is set. Below 760px the same source is a plain text field and the typecheck step is skipped, so the challenge stays editable with the phone keyboard. TypeScript is transpiled to CommonJS and the hidden tests call `exports.yourFunction` with a small `expect`.
+- **code** — When `requireTypecheck` is set, the in-browser TypeScript worker checks the source before the hidden tests run. A type error stops the run and lists the diagnostics. On a wide screen that source lives in Monaco. Below 760px it is a 16px text field, checked with the same worker, extra libs, and compiler options, so the phone keyboard can edit it. TypeScript is then transpiled to CommonJS and the hidden tests call `exports.yourFunction` with a small `expect`.
 - **author** — you write `test` / `expect` / `vi` (already in scope, do not import them). The suite must pass the real code and fail every mutant.
 - **pom** — each function returns a locator string. The same locator engine grades it.
 

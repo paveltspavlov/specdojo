@@ -85,6 +85,29 @@ test('a phone can answer a quiz and type a locator', async ({ page }) => {
   await expect(page.getByTestId('result-banner')).toHaveAttribute('data-status', 'pass');
 });
 
+test('a phone typechecks the text editor before the hidden tests', async ({ page }) => {
+  test.setTimeout(60_000);
+  const challenge = challenges.find((item) => item.id === 'ts-strict-bug');
+  if (!challenge || challenge.kind !== 'code' || !challenge.requireTypecheck) {
+    throw new Error('missing ts-strict-bug');
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/challenge/ts-strict-bug');
+  const editor = page.getByTestId('mobile-editor');
+  await expect(editor).toBeVisible();
+  await expect(page.getByText('TypeScript проверката е същата')).toBeVisible();
+  await editor.fill(challenge.starter);
+  await page.getByTestId('run-tests').click();
+  await expect(page.getByTestId('result-banner')).toHaveAttribute('data-status', 'fail', { timeout: 30_000 });
+  await expect(page.getByTestId('type-errors')).toBeVisible();
+  await expect(page.getByTestId('result-banner')).not.toContainText('both names');
+
+  await editor.fill(challenge.solution);
+  await page.getByTestId('run-tests').click();
+  await expect(page.getByTestId('result-banner')).toHaveAttribute('data-status', 'pass', { timeout: 30_000 });
+  await expect(page.getByText('both names')).toBeVisible();
+});
+
 test('profile exports a progress file', async ({ page }) => {
   await page.goto('/#/profile');
   const [download] = await Promise.all([

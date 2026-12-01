@@ -46,7 +46,7 @@ export function Results({
         {result.typeErrors && result.typeErrors.length > 0 ? (
           <div>
             <p className="reason">{t.typeErrors}</p>
-            <ul className="case-list">
+            <ul className="case-list" data-testid="type-errors">
               {result.typeErrors.map((error) => (
                 <li key={error}>{error}</li>
               ))}

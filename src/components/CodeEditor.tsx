@@ -59,6 +59,12 @@ function flattenMessage(message: unknown): string {
   return '';
 }
 
+function diagnosticLines(diagnostics: readonly { messageText?: unknown }[]): string[] {
+  return diagnostics
+    .map((diagnostic) => flattenMessage(diagnostic.messageText))
+    .filter((line) => line.length > 0);
+}
+
 export async function readTypeErrors(api: MonacoApi, editor: StandaloneEditor): Promise<string[]> {
   const model = editor.getModel();
   if (!model) return [];
@@ -66,9 +72,43 @@ export async function readTypeErrors(api: MonacoApi, editor: StandaloneEditor): 
   const client = await worker(model.uri);
   const uri = model.uri.toString();
   const diagnostics = [...(await client.getSyntacticDiagnostics(uri)), ...(await client.getSemanticDiagnostics(uri))];
-  return diagnostics
-    .map((diagnostic) => flattenMessage((diagnostic as { messageText?: unknown }).messageText))
-    .filter((line) => line.length > 0);
+  return diagnosticLines(diagnostics);
+}
+
+const PHONE_MODEL = 'file:///specdojo/phone.ts';
+
+async function typescriptWorker() {
+  let last: unknown;
+  for (let attempt = 0; attempt < 40; attempt += 1) {
+    try {
+      return await monaco.typescript.getTypeScriptWorker();
+    } catch (error) {
+      last = error;
+      await new Promise((resolve) => window.setTimeout(resolve, 50));
+    }
+  }
+  throw last instanceof Error ? last : new Error('TypeScript worker did not start');
+}
+
+export async function typecheckSource(source: string, extraLib: string): Promise<string[]> {
+  setEditorLibs(monaco, extraLib);
+  const uri = monaco.Uri.parse(PHONE_MODEL);
+  const existing = monaco.editor.getModel(uri);
+  const model = existing ?? monaco.editor.createModel(source, 'typescript', uri);
+  if (existing) model.setValue(source);
+  const worker = await Promise.race([
+    typescriptWorker(),
+    new Promise<never>((_, reject) => window.setTimeout(() => reject(new Error('worker timeout')), 12_000)),
+  ]);
+  const client = await worker(model.uri);
+  const file = model.uri.toString();
+  let diagnostics = [...(await client.getSyntacticDiagnostics(file)), ...(await client.getSemanticDiagnostics(file))];
+  if (diagnosticLines(diagnostics).length === 0) {
+    await new Promise((resolve) => window.setTimeout(resolve, 200));
+    await worker(model.uri);
+    diagnostics = [...(await client.getSyntacticDiagnostics(file)), ...(await client.getSemanticDiagnostics(file))];
+  }
+  return diagnosticLines(diagnostics);
 }
 
 export function setEditorLibs(api: MonacoApi, source: string) {

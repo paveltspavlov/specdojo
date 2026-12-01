@@ -148,7 +148,7 @@ const bg: Messages = {
   critHit: 'Критичен удар',
   fumble: 'Провал 1',
   rollLine: (roll, total, dc) => `d20 ${roll} · общо ${total} срещу DC ${dc}`,
-  mobileEditorNote: 'На телефона редакторът е голям текст. Проверката е поведенческа.',
+  mobileEditorNote: 'На телефона редакторът е голям текст. TypeScript проверката е същата като на широк екран и спира пускането при типова грешка.',
   treasure: 'Съкровище',
   heroBody:
     'Главните зали са TypeScript и Playwright. Избери клас, минавай стаите и хвърли d20 след зелена проверка. Урокът си остава строг.',
@@ -282,7 +282,7 @@ const en: Messages = {
   critHit: 'Critical hit',
   fumble: 'Natural 1',
   rollLine: (roll, total, dc) => `d20 ${roll} · total ${total} vs DC ${dc}`,
-  mobileEditorNote: 'On a phone the editor is a large text field. The check is behavioral.',
+  mobileEditorNote: 'On a phone the editor is a large text field. The TypeScript check is the same as on a wide screen and stops the run on a type error.',
   treasure: 'Treasure',
   heroBody:
     'The main halls are TypeScript and Playwright. Pick a class, clear the rooms, and roll a d20 after a green check. The lesson stays strict.',

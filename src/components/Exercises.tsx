@@ -7,7 +7,7 @@ import { gradeLocators } from '../lib/locatorEngine';
 import { usesExplicitAny } from '../lib/module';
 import type { GradeResult } from '../lib/results';
 import { shuffleWithSeed } from '../lib/scoring';
-import { CodeEditor, readTypeErrors, setEditorLibs, type MonacoApi, type StandaloneEditor } from './CodeEditor';
+import { CodeEditor, readTypeErrors, setEditorLibs, typecheckSource, type MonacoApi, type StandaloneEditor } from './CodeEditor';
 import { RichText } from './RichText';
 
 type Report = (result: GradeResult) => void;
@@ -107,10 +107,15 @@ function useSource(starter: string, extraLib: string | undefined, onResult: Repo
       reportRef.current({ ok: false, reasons: ['any'], cases: [] });
       return null;
     }
-    if (requireTypecheck && editorRef.current && monacoRef.current) {
-      setEditorLibs(monacoRef.current, extraLib ?? '');
+    if (requireTypecheck) {
       try {
-        const errors = await readTypeErrors(monacoRef.current, editorRef.current);
+        const errors =
+          editorRef.current && monacoRef.current
+            ? await (async () => {
+                setEditorLibs(monacoRef.current!, extraLib ?? '');
+                return readTypeErrors(monacoRef.current!, editorRef.current!);
+              })()
+            : await typecheckSource(source, extraLib ?? '');
         if (errors.length) {
           reportRef.current({ ok: false, reasons: ['types'], cases: [], typeErrors: errors });
           return null;
