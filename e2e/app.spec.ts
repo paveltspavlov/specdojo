@@ -63,6 +63,28 @@ test('a TypeScript solution and a locator both go green', async ({ page }) => {
   await expect(page.getByTestId('result-banner')).toHaveAttribute('data-status', 'pass');
 });
 
+test('a phone can answer a quiz and type a locator', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/#/challenge/ts-contracts');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  for (let index = 0; index < quiz.questions.length; index += 1) {
+    await page.getByTestId(`choice-${index}-${quiz.questions[index]!.correctIndex}`).click();
+  }
+  await page.getByTestId('quiz-submit').click();
+  await expect(page.getByTestId('result-banner')).toHaveAttribute('data-status', 'pass');
+  await expect(page.getByTestId('skill-check')).toBeVisible();
+
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto('/#/challenge/web-locator-login');
+  const locator = challenges.find((challenge) => challenge.id === 'web-locator-login');
+  if (!locator || locator.kind !== 'locator') throw new Error('missing locator');
+  for (const [id, expression] of Object.entries(locator.solution)) {
+    await page.getByTestId(`locator-${id}`).fill(expression);
+  }
+  await page.getByTestId('run-tests').click();
+  await expect(page.getByTestId('result-banner')).toHaveAttribute('data-status', 'pass');
+});
+
 test('profile exports a progress file', async ({ page }) => {
   await page.goto('/#/profile');
   const [download] = await Promise.all([

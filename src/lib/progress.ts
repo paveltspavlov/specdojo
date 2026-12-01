@@ -1,4 +1,13 @@
 import { pendingAchievements, type ChallengeMeta, type CompletionRecord } from './achievements';
+import {
+  CRIT_TREASURE,
+  levelFor,
+  maxHpFor,
+  nextHp,
+  treasureForAchievement,
+  type SkillCheck,
+  type TesterClass,
+} from './dice';
 import { ACHIEVEMENT_XP, nextStreak, xpForCompletion } from './scoring';
 
 export const STORAGE_KEY = 'specdojo.progress.v1';
@@ -14,11 +23,25 @@ export type HistoryEntry = {
   sprint: boolean;
 };
 
+export type RollRecord = {
+  challengeId: string;
+  roll: number;
+  total: number;
+  crit: boolean;
+  fumble: boolean;
+  at: string;
+};
+
 export type Progress = {
-  version: 1;
+  version: 2;
   name: string;
   locale: Locale;
   xp: number;
+  klass: TesterClass;
+  klassChosen: boolean;
+  hp: number;
+  loot: string[];
+  lastRoll: RollRecord | null;
   streak: { count: number; lastDate: string | null };
   completions: Record<string, CompletionRecord>;
   hintsRevealed: Record<string, number>;
@@ -29,10 +52,15 @@ export type Progress = {
 
 export function freshProgress(): Progress {
   return {
-    version: 1,
+    version: 2,
     name: 'Pavel',
     locale: 'bg',
     xp: 0,
+    klass: 'scout',
+    klassChosen: false,
+    hp: maxHpFor(1),
+    loot: [],
+    lastRoll: null,
     streak: { count: 0, lastDate: null },
     completions: {},
     hintsRevealed: {},
@@ -47,7 +75,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function parseProgress(value: unknown): Progress | null {
-  if (!isRecord(value) || value.version !== 1) return null;
+  if (!isRecord(value) || (value.version !== 1 && value.version !== 2)) return null;
   if (typeof value.name !== 'string' || typeof value.xp !== 'number') return null;
   if (value.locale !== 'bg' && value.locale !== 'en') return null;
   const streak = isRecord(value.streak) ? value.streak : {};
@@ -96,11 +124,40 @@ export function parseProgress(value: unknown): Progress | null {
       if (typeof raw === 'number') personalBests[key] = raw;
     }
   }
+  const xp = Math.max(0, Math.floor(value.xp));
+  const klass: TesterClass =
+    value.klass === 'arcanist' || value.klass === 'warden' || value.klass === 'scout' ? value.klass : 'scout';
+  const loot = new Set<string>();
+  if (Array.isArray(value.loot)) {
+    for (const item of value.loot) if (typeof item === 'string') loot.add(item);
+  }
+  for (const id of Object.keys(achievements)) {
+    const treasure = treasureForAchievement(id);
+    if (treasure) loot.add(treasure);
+  }
+  const maxHp = maxHpFor(levelFor(xp));
+  const hp = typeof value.hp === 'number' ? Math.max(1, Math.min(maxHp, Math.floor(value.hp))) : maxHp;
+  let lastRoll: RollRecord | null = null;
+  if (isRecord(value.lastRoll) && typeof value.lastRoll.challengeId === 'string' && typeof value.lastRoll.at === 'string') {
+    lastRoll = {
+      challengeId: value.lastRoll.challengeId,
+      roll: typeof value.lastRoll.roll === 'number' ? value.lastRoll.roll : 1,
+      total: typeof value.lastRoll.total === 'number' ? value.lastRoll.total : 1,
+      crit: Boolean(value.lastRoll.crit),
+      fumble: Boolean(value.lastRoll.fumble),
+      at: value.lastRoll.at,
+    };
+  }
   return {
-    version: 1,
+    version: 2,
     name: value.name.trim().slice(0, 40) || 'Pavel',
     locale: value.locale,
-    xp: Math.max(0, Math.floor(value.xp)),
+    xp,
+    klass,
+    klassChosen: value.version === 2 ? Boolean(value.klassChosen) : false,
+    hp,
+    loot: [...loot],
+    lastRoll,
     streak: {
       count: Math.max(0, Math.floor(typeof streak.count === 'number' ? streak.count : 0)),
       lastDate,
@@ -129,10 +186,10 @@ export function saveProgress(progress: Progress): void {
 
 export function applyCompletion(
   progress: Progress,
-  challenge: { id: string; xp: number; sprintSeconds?: number },
-  input: { hintsUsed: number; durationMs: number; sprint: boolean; today: string; now?: string },
+  challenge: { id: string; xp: number; sprintSeconds?: number; trackId?: string },
+  input: { hintsUsed: number; durationMs: number; sprint: boolean; today: string; now?: string; check?: SkillCheck },
   catalog: ChallengeMeta[],
-): { progress: Progress; xpGained: number; unlocked: string[] } {
+): { progress: Progress; xpGained: number; unlocked: string[]; check: SkillCheck | null } {
   const already = progress.completions[challenge.id];
   const award = xpForCompletion(
     challenge.xp,
@@ -142,19 +199,25 @@ export function applyCompletion(
     challenge.sprintSeconds,
   );
   const now = input.now ?? new Date().toISOString();
+  const check = input.check ?? null;
   const next: Progress = {
     ...progress,
+    loot: [...progress.loot],
     streak: nextStreak(progress.streak, input.today),
     completions: { ...progress.completions },
     history: [...progress.history],
     personalBests: { ...progress.personalBests },
     achievements: { ...progress.achievements },
     hintsRevealed: { ...progress.hintsRevealed },
+    lastRoll: check
+      ? { challengeId: challenge.id, roll: check.roll, total: check.total, crit: check.crit, fumble: check.fumble, at: now }
+      : progress.lastRoll,
   };
   let xpGained = 0;
   if (!already) {
-    xpGained = award.xp;
-    next.xp += award.xp;
+    const bonus = check?.bonusXp ?? 0;
+    xpGained = award.xp + bonus;
+    next.xp += award.xp + bonus;
     next.completions[challenge.id] = {
       xpAwarded: award.xp,
       hintsUsed: input.hintsUsed,
@@ -169,7 +232,7 @@ export function applyCompletion(
   }
   next.history.push({
     challengeId: challenge.id,
-    xp: already ? 0 : award.xp,
+    xp: already ? 0 : award.xp + (check?.bonusXp ?? 0),
     durationMs: input.durationMs,
     at: now,
     sprint: Boolean(input.sprint && award.sprintBonus),
@@ -185,8 +248,15 @@ export function applyCompletion(
     next.xp += bonus;
     xpGained += bonus;
     unlocked.push(...fresh);
+    for (const id of fresh) {
+      const treasure = treasureForAchievement(id);
+      if (treasure && !next.loot.includes(treasure)) next.loot.push(treasure);
+    }
   }
-  return { progress: next, xpGained, unlocked };
+  if (check?.crit && !next.loot.includes(CRIT_TREASURE)) next.loot.push(CRIT_TREASURE);
+  const maxHp = maxHpFor(levelFor(next.xp));
+  next.hp = check ? nextHp(progress.hp, maxHp, check) : Math.min(maxHp, Math.max(1, next.hp));
+  return { progress: next, xpGained, unlocked, check };
 }
 
 export function revealHint(progress: Progress, challengeId: string, available: number): Progress {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { runInSandbox } from '../checker/client';
 import type { Challenge } from '../content/types';
 import { useI18n } from '../game/GameContext';
@@ -126,6 +126,18 @@ function useSource(starter: string, extraLib: string | undefined, onResult: Repo
   return { code, setCode, running, setRunning, editorRef, monacoRef, reportRef, runRef, prepare };
 }
 
+function usePhone(): boolean {
+  const query = '(max-width: 760px)';
+  const [phone, setPhone] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const media = window.matchMedia(query);
+    const onChange = () => setPhone(media.matches);
+    media.addEventListener('change', onChange);
+    return () => media.removeEventListener('change', onChange);
+  }, []);
+  return phone;
+}
+
 function EditorFrame({
   code,
   starter,
@@ -144,9 +156,27 @@ function EditorFrame({
   onReady: (editor: StandaloneEditor, api: MonacoApi) => void;
 }) {
   const { t } = useI18n();
+  const phone = usePhone();
   return (
     <div className="stack">
-      <CodeEditor value={code} onChange={onChange} extraLib={extraLib} onReady={onReady} />
+      {phone ? <p className="note">{t.mobileEditorNote}</p> : null}
+      {phone ? (
+        <textarea
+          className="mobile-editor"
+          data-testid="mobile-editor"
+          value={code}
+          spellCheck={false}
+          autoCapitalize="off"
+          autoCorrect="off"
+          onChange={(event) => onChange(event.target.value)}
+          onFocus={(event) => {
+            const field = event.currentTarget;
+            window.setTimeout(() => field.scrollIntoView({ block: 'center', inline: 'nearest' }), 250);
+          }}
+        />
+      ) : (
+        <CodeEditor value={code} onChange={onChange} extraLib={extraLib} onReady={onReady} />
+      )}
       <div className="row-actions">
         <button type="button" className="primary" data-testid="run-tests" disabled={running} onClick={onRun}>
           {running ? t.running : t.run}

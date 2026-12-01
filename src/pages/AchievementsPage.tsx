@@ -1,4 +1,5 @@
 import { ACHIEVEMENTS } from '../lib/achievements';
+import { treasureForAchievement } from '../lib/dice';
 import { useGame, useI18n } from '../game/GameContext';
 
 export function AchievementsPage() {
@@ -22,6 +23,7 @@ export function AchievementsPage() {
               </span>
               <h2>{pick(badge.title)}</h2>
               <p>{pick(badge.description)}</p>
+              {treasureForAchievement(badge.id) ? <small>{t.treasure}: {treasureForAchievement(badge.id)}</small> : null}
               <small>{at ? t.earned : t.locked}</small>
             </article>
           );

@@ -7,10 +7,10 @@ import { runAuthor, runHidden } from '../src/lib/runChecks';
 import { transpileTs } from '../src/lib/transpile';
 
 const minimums: Record<string, number> = {
-  typescript: 8,
+  typescript: 12,
   vitest: 8,
   web: 8,
-  playwright: 8,
+  playwright: 12,
   beyond: 5,
 };
 

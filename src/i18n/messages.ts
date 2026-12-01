@@ -16,6 +16,23 @@ export type Messages = {
   greeting: (name: string) => string;
   hero: string;
   heroBody: string;
+  chooseClass: string;
+  classScout: string;
+  classScoutBody: string;
+  classArcanist: string;
+  classArcanistBody: string;
+  classWarden: string;
+  classWardenBody: string;
+  level: string;
+  hp: string;
+  mainQuest: string;
+  sideQuest: string;
+  skillCheck: string;
+  critHit: string;
+  fumble: string;
+  rollLine: (roll: number, total: number, dc: number) => string;
+  mobileEditorNote: string;
+  treasure: string;
   continue: string;
   dailySprint: string;
   dailySprintBody: string;
@@ -115,9 +132,26 @@ const bg: Messages = {
   rank: 'Ранг',
   xp: 'XP',
   greeting: (name) => `Здравей, ${name}`,
-  hero: 'Доджо за тестова автоматизация',
+  hero: 'Доджо кампания',
+  chooseClass: 'Избери клас',
+  classScout: 'Разузнавач',
+  classScoutBody: 'Rogue на локаторите. +3 към Playwright и уеб куестове.',
+  classArcanist: 'Заклинател',
+  classArcanistBody: 'Wizard на типовете. +3 към TypeScript куестове.',
+  classWarden: 'Пазител',
+  classWardenBody: 'Cleric на стабилността. +3 към Vitest и отвъд воала.',
+  level: 'Ниво',
+  hp: 'HP',
+  mainQuest: 'Главна кампания',
+  sideQuest: 'Страничен квест',
+  skillCheck: 'Skill check',
+  critHit: 'Критичен удар',
+  fumble: 'Провал 1',
+  rollLine: (roll, total, dc) => `d20 ${roll} · общо ${total} срещу DC ${dc}`,
+  mobileEditorNote: 'На телефона редакторът е голям текст. Проверката е поведенческа.',
+  treasure: 'Съкровище',
   heroBody:
-    'TypeScript, Vitest и Playwright на практическо ниво: кратък урок, после проверка, която или минава, или казва защо не.',
+    'Главните зали са TypeScript и Playwright. Избери клас, минавай стаите и хвърли d20 след зелена проверка. Урокът си остава строг.',
   continue: 'Продължи',
   dailySprint: 'Дневен спринт',
   dailySprintBody: 'Същото предизвикателство до полунощ. Бонус XP, ако го затвориш в лимита.',
@@ -232,9 +266,26 @@ const en: Messages = {
   rank: 'Rank',
   xp: 'XP',
   greeting: (name) => `Hello, ${name}`,
-  hero: 'A dojo for test automation',
+  hero: 'Dojo campaign',
+  chooseClass: 'Choose a class',
+  classScout: 'Scout',
+  classScoutBody: 'A rogue of locators. +3 on Playwright and web quests.',
+  classArcanist: 'Arcanist',
+  classArcanistBody: 'A wizard of types. +3 on TypeScript quests.',
+  classWarden: 'Warden',
+  classWardenBody: 'A cleric of stability. +3 on Vitest and beyond the veil.',
+  level: 'Level',
+  hp: 'HP',
+  mainQuest: 'Main campaign',
+  sideQuest: 'Side quest',
+  skillCheck: 'Skill check',
+  critHit: 'Critical hit',
+  fumble: 'Natural 1',
+  rollLine: (roll, total, dc) => `d20 ${roll} · total ${total} vs DC ${dc}`,
+  mobileEditorNote: 'On a phone the editor is a large text field. The check is behavioral.',
+  treasure: 'Treasure',
   heroBody:
-    'TypeScript, Vitest, and Playwright at a practical level: a short lesson, then a check that either goes green or tells you why it did not.',
+    'The main halls are TypeScript and Playwright. Pick a class, clear the rooms, and roll a d20 after a green check. The lesson stays strict.',
   continue: 'Continue',
   dailySprint: 'Daily sprint',
   dailySprintBody: 'The same challenge until midnight. Bonus XP if you finish inside the limit.',

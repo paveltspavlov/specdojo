@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pendingAchievements, type ChallengeMeta } from '../src/lib/achievements';
 import { applyCompletion, freshProgress, parseProgress, revealHint } from '../src/lib/progress';
+import { resolveSkillCheck } from '../src/lib/dice';
 import { dailySprintId, hintPenalty, nextStreak, rankFor, xpForCompletion } from '../src/lib/scoring';
 
 const meta: ChallengeMeta[] = [
@@ -92,6 +93,52 @@ describe('progress', () => {
     expect(parsed?.completions.b?.hintsUsed).toBe(1);
     expect(parseProgress({ version: 2 })).toBeNull();
     expect(parseProgress(null)).toBeNull();
+  });
+
+  it('migrates a version 1 save without dropping completions', () => {
+    const legacy = {
+      version: 1,
+      name: 'Pavel',
+      locale: 'bg',
+      xp: 110,
+      streak: { count: 1, lastDate: '2026-04-02' },
+      completions: {
+        'ts-contracts': { xpAwarded: 80, hintsUsed: 0, durationMs: 1000, completedAt: '2026-04-02T10:00:00.000Z', sprintBonus: false },
+      },
+      hintsRevealed: {},
+      achievements: { 'first-green': '2026-04-02T10:00:00.000Z' },
+      history: [],
+      personalBests: {},
+    };
+    const parsed = parseProgress(legacy);
+    expect(parsed?.version).toBe(2);
+    expect(parsed?.completions['ts-contracts']?.xpAwarded).toBe(80);
+    expect(parsed?.xp).toBe(110);
+    expect(parsed?.klass).toBe('scout');
+    expect(parsed?.klassChosen).toBe(false);
+    expect(parsed?.loot).toContain('green-sigil');
+    expect(parsed?.hp).toBeGreaterThan(0);
+  });
+
+  it('adds crit bonus xp without farming a replay', () => {
+    const check = resolveSkillCheck({ roll: 20, modifier: 3, dc: 14 });
+    expect(check.crit).toBe(true);
+    expect(check.bonusXp).toBe(40);
+    const first = applyCompletion(
+      freshProgress(),
+      { id: 'a', xp: 80, trackId: 'typescript' },
+      { hintsUsed: 0, durationMs: 1000, sprint: false, today: '2026-04-02', check },
+      meta,
+    );
+    expect(first.xpGained).toBe(80 + 40 + 30);
+    expect(first.progress.loot).toContain('lucky-d20');
+    const again = applyCompletion(
+      first.progress,
+      { id: 'a', xp: 80 },
+      { hintsUsed: 0, durationMs: 500, sprint: false, today: '2026-04-02', check },
+      meta,
+    );
+    expect(again.xpGained).toBe(0);
   });
 
   it('unlocks a streak badge only from the streak count', () => {

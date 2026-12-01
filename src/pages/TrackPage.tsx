@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom';
 import { challengesInTrack, tracks } from '../content';
+import { questBlurb } from '../content/quests';
 import { useGame, useI18n } from '../game/GameContext';
 
 export function TrackPage() {
@@ -23,6 +24,7 @@ export function TrackPage() {
                 <span className="node">{done ? '✓' : challenge.order}</span>
                 <span>
                   <strong>{pick(challenge.title)}</strong>
+                  <small className="quest-line">{pick(questBlurb(challenge.id, challenge.title, challenge.trackId))}</small>
                   <small>
                     {challenge.xp} XP · {challenge.kind}
                     {challenge.sprintSeconds ? ` · sprint ${challenge.sprintSeconds}s` : ''}

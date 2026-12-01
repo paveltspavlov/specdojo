@@ -10,16 +10,18 @@ import {
   type Locale,
   type Progress,
 } from '../lib/progress';
+import { classModifier, dcForKind, resolveSkillCheck, type SkillCheck, type TesterClass } from '../lib/dice';
 import { todayISO } from '../lib/scoring';
 
-type Outcome = { xpGained: number; unlocked: string[] };
+type Outcome = { xpGained: number; unlocked: string[]; check: SkillCheck | null };
 
 type GameApi = {
   progress: Progress;
   setLocale: (locale: Locale) => void;
   setName: (name: string) => void;
+  setClass: (klass: TesterClass) => void;
   revealHint: (challengeId: string) => void;
-  complete: (challengeId: string, durationMs: number, sprint: boolean) => Outcome;
+  complete: (challengeId: string, durationMs: number, sprint: boolean, roll?: number) => Outcome;
   replaceProgress: (progress: Progress) => void;
   reset: () => void;
 };
@@ -42,16 +44,25 @@ export function GameProvider({ children }: { children: ReactNode }) {
       progress,
       setLocale: (locale) => setProgress((current) => ({ ...current, locale })),
       setName: (name) => setProgress((current) => ({ ...current, name: name.slice(0, 40) })),
+      setClass: (klass) => setProgress((current) => ({ ...current, klass, klassChosen: true })),
       revealHint: (challengeId) => {
         const challenge = challengeById(challengeId);
         if (!challenge) return;
         setProgress((current) => revealHintState(current, challengeId, challenge.hints.length));
       },
-      complete: (challengeId, durationMs, sprint) => {
+      complete: (challengeId, durationMs, sprint, roll) => {
         const challenge = challengeById(challengeId);
-        if (!challenge) return { xpGained: 0, unlocked: [] };
-        let outcome: Outcome = { xpGained: 0, unlocked: [] };
+        if (!challenge) return { xpGained: 0, unlocked: [], check: null };
+        let outcome: Outcome = { xpGained: 0, unlocked: [], check: null };
         setProgress((current) => {
+          const check =
+            typeof roll === 'number'
+              ? resolveSkillCheck({
+                  roll,
+                  modifier: classModifier(current.klass, challenge.trackId),
+                  dc: dcForKind(challenge.kind),
+                })
+              : undefined;
           const result = applyCompletion(
             current,
             challenge,
@@ -60,10 +71,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
               durationMs,
               sprint,
               today: todayISO(),
+              check,
             },
             catalog,
           );
-          outcome = { xpGained: result.xpGained, unlocked: result.unlocked };
+          outcome = { xpGained: result.xpGained, unlocked: result.unlocked, check: result.check };
           return result.progress;
         });
         return outcome;

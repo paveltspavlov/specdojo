@@ -1,4 +1,5 @@
 import type { ChallengeMeta } from '../lib/achievements';
+import { campaignPlaywright, campaignTypescript } from './campaignExtra';
 import { beyondChallenges } from './trackBeyond';
 import { playwrightChallenges } from './trackPlaywright';
 import { typescriptChallenges } from './trackTypescript';
@@ -10,55 +11,57 @@ export const tracks: Track[] = [
   {
     id: 'typescript',
     order: 1,
-    title: { bg: 'TypeScript за тестери', en: 'TypeScript for testers' },
+    title: { bg: 'Криптата на типовете', en: 'The Type Crypt' },
     summary: {
-      bg: 'Типове, union-и, generics и strict mode върху фикстури и договори.',
-      en: 'Types, unions, generics, and strict mode on fixtures and contracts.',
+      bg: 'Главна кампания. Типове, narrowing, generics, async и договори за фикстури.',
+      en: 'Main campaign. Types, narrowing, generics, async, and fixture contracts.',
     },
   },
   {
     id: 'vitest',
     order: 2,
-    title: { bg: 'Vitest', en: 'Vitest' },
+    title: { bg: 'Катакомбите Vitest', en: 'The Vitest Catacombs' },
     summary: {
-      bg: 'Структура, matchers, spies, таймери, coverage и тестове, които убиват мутанти.',
-      en: 'Structure, matchers, spies, timers, coverage, and tests that kill mutants.',
+      bg: 'Страничен квест. Matchers, spies, таймери и мутанти.',
+      en: 'Side quest. Matchers, spies, timers, and mutants.',
     },
   },
   {
     id: 'web',
     order: 3,
-    title: { bg: 'Уеб основи за тестове', en: 'Web fundamentals for testing' },
+    title: { bg: 'Руините на мрежата', en: 'The Web Ruins' },
     summary: {
-      bg: 'DOM, локатори, HTTP, статус кодове, storage и достъпни имена.',
-      en: 'DOM, locators, HTTP, status codes, storage, and accessible names.',
+      bg: 'Страничен квест. DOM, HTTP, storage и достъпни имена.',
+      en: 'Side quest. DOM, HTTP, storage, and accessible names.',
     },
   },
   {
     id: 'playwright',
     order: 4,
-    title: { bg: 'Playwright', en: 'Playwright' },
+    title: { bg: 'Крепостта Playwright', en: 'The Playwright Keep' },
     summary: {
-      bg: 'Локатори, auto-wait, fixtures, POM, route, trace и flaky модели.',
-      en: 'Locators, auto-wait, fixtures, POM, route, trace, and flaky patterns.',
+      bg: 'Главна кампания. Локатори, действия, assertions, fixtures, route и trace.',
+      en: 'Main campaign. Locators, actions, assertions, fixtures, route, and trace.',
     },
   },
   {
     id: 'beyond',
     order: 5,
-    title: { bg: 'Отвъд пирамидата', en: 'Beyond the pyramid' },
+    title: { bg: 'Отвъд воала', en: 'Beyond the Veil' },
     summary: {
-      bg: 'Контракти, visual, axe, CI, граници и rubric за LLM.',
-      en: 'Contracts, visual checks, axe, CI, boundaries, and an LLM rubric.',
+      bg: 'Страничен квест. Контракти, visual, axe, CI и rubric за LLM.',
+      en: 'Side quest. Contracts, visual checks, axe, CI, and an LLM rubric.',
     },
   },
 ];
 
 export const challenges: Challenge[] = [
   ...typescriptChallenges,
+  ...campaignTypescript,
   ...vitestChallenges,
   ...webChallenges,
   ...playwrightChallenges,
+  ...campaignPlaywright,
   ...beyondChallenges,
 ];
 
